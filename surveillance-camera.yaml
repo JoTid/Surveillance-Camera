@@ -1,0 +1,96 @@
+esphome:
+  name: surveillance-camera
+  friendly_name: Surveillance Camera
+
+esp32:
+  board: esp32cam
+  framework:
+    type: arduino
+
+psram:
+  mode: quad
+  speed: 40MHz
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: !secret surveillance_cam_ha_api_key
+
+ota:
+  - platform: esphome
+    password: !secret surveillance_cam_ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # manuelle IP hinzugefügt, da ESP sich in einem anderem Netzwerk befindet
+  manual_ip:
+    # Set this to the IP of the ESP
+    static_ip: !secret surveillance_cam_static_ip
+    # Set this to the IP address of the router. Often ends with .1
+    gateway: !secret surveillance_cam_gateway
+    # The subnet of the network. 255.255.255.0 works for most home networks.
+    subnet: !secret surveillance_cam_subnet
+
+  power_save_mode: none
+      
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Surveillance Camera"
+    password: !secret surveillance_cam_ap_password
+
+captive_portal:
+    
+esp32_camera:
+  internal: true  # or false   <-- if you don't want to use Frigate
+  external_clock:
+    pin: GPIO0
+    frequency: 20MHz
+  i2c_pins:
+    sda: GPIO26
+    scl: GPIO27
+  data_pins: [GPIO5, GPIO18, GPIO19, GPIO21, GPIO36, GPIO39, GPIO34, GPIO35]
+  vsync_pin: GPIO25
+  href_pin: GPIO23
+  pixel_clock_pin: GPIO22
+  power_down_pin: GPIO32
+  horizontal_mirror: false
+  vertical_flip: true
+  # name: gockelcam
+
+# Image settings
+  name: $hostname stream
+  max_framerate: 24 fps
+  # idle_framerate: 0.2 fps
+  # vertical_flip: false
+  # horizontal_mirror: true
+  resolution: 800x600
+  jpeg_quality: 15
+  # contrast: 1
+  # brightness: 0.
+  # saturation: 0.
+
+  agc_mode: auto
+  agc_gain_ceiling: 2x
+  wb_mode: auto
+
+output:
+  - platform: gpio
+    pin: GPIO4
+    id: gpio_4
+
+light:
+  - platform: binary
+    output: gpio_4
+    name: gockelcam light
+
+# Example configuration entry
+esp32_camera_web_server:
+  - port: 8080
+    mode: stream
+  - port: 8081
+    mode: snapshot
